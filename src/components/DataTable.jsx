@@ -35,6 +35,11 @@ function DataTable({ data }) {
                         </th>
                         <th>Avatar</th>
                         <th>Name</th>
+                        <th>Father/Husband</th>
+                        <th>Blood Group</th>
+                        <th>Mobile</th>
+                        <th>Address</th>
+                        <th>Registration ID</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -67,19 +72,50 @@ function DataTable({ data }) {
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
                                                 strokeWidth={2}
-                                                d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
                                             />
                                         </svg>
                                     )}
                                 </div>
                             </td>
                             <td>
-                                <div className="name-cell">{item.name}</div>
-                                {!item.imageBase64 && item.imageUrl && (
-                                    <div className="image-warning">
-                                        ⚠️ Failed to load image
-                                    </div>
-                                )}
+                                <div className="name-cell">
+                                    <strong>{item.name}</strong>
+                                    {!item.imageBase64 && item.imageUrl && (
+                                        <div className="image-warning">
+                                            ⚠️ Image missing
+                                        </div>
+                                    )}
+                                </div>
+                            </td>
+                            <td>{item.fatherName || '-'}</td>
+                            <td>
+                                <span style={{
+                                    display: 'inline-block',
+                                    padding: '0.25rem 0.5rem',
+                                    background: item.bloodGroup ? 'rgba(239, 68, 68, 0.1)' : 'transparent',
+                                    color: item.bloodGroup ? '#ef4444' : 'var(--text-muted)',
+                                    borderRadius: '0.25rem',
+                                    fontWeight: '600',
+                                    fontSize: '0.875rem'
+                                }}>
+                                    {item.bloodGroup || '-'}
+                                </span>
+                            </td>
+                            <td>{item.mobile || '-'}</td>
+                            <td style={{ maxWidth: '250px', whiteSpace: 'normal', lineHeight: '1.4' }}>
+                                {item.address || '-'}
+                            </td>
+                            <td>
+                                <code style={{
+                                    fontSize: '0.875rem',
+                                    padding: '0.25rem 0.5rem',
+                                    background: 'rgba(59, 130, 246, 0.1)',
+                                    color: '#60a5fa',
+                                    borderRadius: '0.25rem'
+                                }}>
+                                    {item.registrationId || '-'}
+                                </code>
                             </td>
                         </tr>
                     ))}

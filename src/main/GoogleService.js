@@ -80,8 +80,28 @@ class GoogleService {
             });
 
             const headers = headerResponse.data.values ? headerResponse.data.values[0] : [];
+
+            // Log all available columns for debugging
+            console.log('📋 Available columns in sheet:', headers);
+            console.log('📋 Looking for columns:', config.COLUMNS);
+
             const nameIndex = headers.indexOf(config.COLUMNS.NAME);
             const imageUrlIndex = headers.indexOf(config.COLUMNS.IMAGE_URL);
+            const addressIndex = headers.indexOf(config.COLUMNS.ADDRESS);
+            const fatherNameIndex = headers.indexOf(config.COLUMNS.FATHER_NAME);
+            const bloodGroupIndex = headers.indexOf(config.COLUMNS.BLOOD_GROUP);
+            const mobileIndex = headers.indexOf(config.COLUMNS.MOBILE);
+            const registrationIdIndex = headers.indexOf(config.COLUMNS.REGISTRATION_ID);
+
+            console.log('📋 Column indices found:', {
+                name: nameIndex,
+                imageUrl: imageUrlIndex,
+                address: addressIndex,
+                fatherName: fatherNameIndex,
+                bloodGroup: bloodGroupIndex,
+                mobile: mobileIndex,
+                registrationId: registrationIdIndex
+            });
 
             if (nameIndex === -1) {
                 throw new Error(`Column "${config.COLUMNS.NAME}" not found in sheet`);
@@ -111,21 +131,24 @@ class GoogleService {
                     id: actualRowNumber,
                     name: row[nameIndex] || '',
                     imageUrl: imageUrlIndex !== -1 ? row[imageUrlIndex] : '',
+                    address: addressIndex !== -1 ? row[addressIndex] : '',
+                    fatherName: fatherNameIndex !== -1 ? row[fatherNameIndex] : '',
+                    bloodGroup: bloodGroupIndex !== -1 ? row[bloodGroupIndex] : '',
+                    mobile: mobileIndex !== -1 ? row[mobileIndex] : '',
+                    registrationId: registrationIdIndex !== -1 ? row[registrationIdIndex] : '',
                     imageBase64: null,
                 };
 
                 // Fetch image if URL exists
-                // TEMPORARILY DISABLED - just use URL for now
-                /*
                 if (rowData.imageUrl) {
                     try {
                         rowData.imageBase64 = await this.fetchDriveImage(rowData.imageUrl);
                         console.log(`✅ Image loaded for: ${rowData.name}`);
                     } catch (error) {
                         console.error(`❌ Failed to load image for ${rowData.name}:`, error.message);
+                        // Continue processing even if image fails
                     }
                 }
-                */
 
                 data.push(rowData);
             }
