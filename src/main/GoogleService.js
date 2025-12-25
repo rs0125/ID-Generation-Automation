@@ -172,6 +172,105 @@ class GoogleService {
         }
     }
 
+    async fetchRowById(rowId) {
+        try {
+            if (!this.sheets || !this.spreadsheetId) {
+                throw new Error('Service not initialized. Please authenticate first.');
+            }
+
+            console.log(`📋 Fetching row ${rowId} from ${config.SHEET_NAME}`);
+
+            // Get headers first
+            const headerResponse = await this.sheets.spreadsheets.values.get({
+                spreadsheetId: this.spreadsheetId,
+                range: `${config.SHEET_NAME}!1:1`,
+            });
+
+            const headers = headerResponse.data.values ? headerResponse.data.values[0] : [];
+
+            // Find column indices
+            const nameIndex = headers.indexOf(config.COLUMNS.NAME);
+            const imageUrlIndex = headers.indexOf(config.COLUMNS.IMAGE_URL);
+            const addressIndex = headers.indexOf(config.COLUMNS.ADDRESS);
+            const fatherNameIndex = headers.indexOf(config.COLUMNS.FATHER_NAME);
+            const bloodGroupIndex = headers.indexOf(config.COLUMNS.BLOOD_GROUP);
+            const mobileIndex = headers.indexOf(config.COLUMNS.MOBILE);
+            const registrationIdIndex = headers.indexOf(config.COLUMNS.REGISTRATION_ID);
+
+            if (nameIndex === -1) {
+                throw new Error(`Column "${config.COLUMNS.NAME}" not found in sheet`);
+            }
+
+            // Calculate actual row number (header is row 1, data starts at row 2)
+            // rowId is 1-based excluding header
+            const actualRowNumber = rowId + 1;
+
+            console.log(`📋 Fetching actual row number: ${actualRowNumber}`);
+
+            // Fetch the specific row
+            const dataResponse = await this.sheets.spreadsheets.values.get({
+                spreadsheetId: this.spreadsheetId,
+                range: `${config.SHEET_NAME}!${actualRowNumber}:${actualRowNumber}`,
+            });
+
+            const rows = dataResponse.data.values || [];
+
+            if (rows.length === 0) {
+                throw new Error(`No data found for row ${rowId}`);
+            }
+
+            const row = rows[0];
+            const rowData = {
+                id: rowId,
+                name: row[nameIndex] || '',
+                imageUrl: imageUrlIndex !== -1 ? row[imageUrlIndex] : '',
+                address: addressIndex !== -1 ? row[addressIndex] : '',
+                fatherName: fatherNameIndex !== -1 ? row[fatherNameIndex] : '',
+                bloodGroup: bloodGroupIndex !== -1 ? row[bloodGroupIndex] : '',
+                mobile: mobileIndex !== -1 ? row[mobileIndex] : '',
+                registrationId: registrationIdIndex !== -1 ? row[registrationIdIndex] : '',
+            };
+
+            console.log(`✅ Successfully fetched data for: ${rowData.name}`);
+            return rowData;
+
+        } catch (error) {
+            console.error(`❌ Error fetching row ${rowId}:`, error.message);
+            throw error;
+        }
+    }
+
+    async fetchDriveImageAsBuffer(driveUrl) {
+        try {
+            // Extract file ID from various Google Drive URL formats
+            const fileId = this.extractFileId(driveUrl);
+
+            if (!fileId) {
+                throw new Error('Could not extract file ID from URL: ' + driveUrl);
+            }
+
+            console.log(`🖼️ Fetching image buffer with file ID: ${fileId}`);
+
+            // Fetch the file content as buffer
+            const response = await this.drive.files.get(
+                {
+                    fileId: fileId,
+                    alt: 'media',
+                },
+                { responseType: 'arraybuffer' }
+            );
+
+            // Convert to Buffer (for Node.js)
+            const buffer = Buffer.from(response.data);
+            console.log(`✅ Image buffer fetched, size: ${buffer.length} bytes`);
+
+            return buffer;
+        } catch (error) {
+            console.error(`❌ Error fetching drive image as buffer:`, error.message);
+            throw error;
+        }
+    }
+
     async fetchDriveImage(driveUrl) {
         try {
             // Extract file ID from various Google Drive URL formats

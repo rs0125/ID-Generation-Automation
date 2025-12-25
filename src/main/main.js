@@ -1,9 +1,10 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import googleService from './GoogleService.js';
 import cryptoUtils from './utils/CryptoUtils.js';
+import idCardService from './services/IdCardService.js';
 import config from '../../config.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -139,6 +140,72 @@ ipcMain.handle('fetch-sheet-data', async (event, { page = 1, limit = 20 } = {}) 
             hint: error.message.includes('service-account.json')
                 ? 'Please add your service-account.json file to the project root'
                 : 'Check your Google Sheet configuration in config.js'
+        };
+    }
+});
+
+// IPC Handler for ID Card Generation
+ipcMain.handle('generate-id-cards', async (event, rowIds) => {
+    try {
+        // Check authentication
+        if (!isAuthenticated) {
+            return {
+                success: false,
+                error: 'Not authenticated. Please log in first.',
+            };
+        }
+
+        if (!rowIds || rowIds.length === 0) {
+            return {
+                success: false,
+                error: 'No people selected for ID card generation',
+            };
+        }
+
+        console.log(`🎫 IPC: generate-id-cards called for ${rowIds.length} people`);
+
+        // Show save dialog
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Save ID Cards',
+            defaultPath: `ID_Cards_${new Date().toISOString().split('T')[0]}.pptx`,
+            filters: [
+                { name: 'PowerPoint Presentation', extensions: ['pptx'] },
+                { name: 'All Files', extensions: ['*'] }
+            ]
+        });
+
+        if (canceled || !filePath) {
+            console.log('⚠️ User cancelled save dialog');
+            return {
+                success: false,
+                error: 'Save cancelled',
+                cancelled: true
+            };
+        }
+
+        console.log(`💾 Saving to: ${filePath}`);
+
+        // Generate ID cards
+        const result = await idCardService.generateIdCards(rowIds);
+
+        // Write to file
+        fs.writeFileSync(filePath, result.buffer);
+
+        console.log(`✅ ID cards saved successfully to: ${filePath}`);
+
+        return {
+            success: true,
+            filePath,
+            successCount: result.successCount,
+            totalCount: result.totalCount,
+            errors: result.errors
+        };
+
+    } catch (error) {
+        console.error('❌ IPC: generate-id-cards error:', error);
+        return {
+            success: false,
+            error: error.message || 'Failed to generate ID cards'
         };
     }
 });

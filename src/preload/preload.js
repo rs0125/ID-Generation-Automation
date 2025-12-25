@@ -12,6 +12,10 @@ try {
         },
         authenticate: (password) => ipcRenderer.invoke('authenticate', password),
         checkAuthStatus: () => ipcRenderer.invoke('check-auth-status'),
+        generateIdCards: (rowIds) => {
+            console.log(`🔌 Preload: generateIdCards called for ${rowIds.length} people`);
+            return ipcRenderer.invoke('generate-id-cards', rowIds);
+        },
     });
     console.log('✅ Preload: window.api exposed successfully');
 } catch (error) {
