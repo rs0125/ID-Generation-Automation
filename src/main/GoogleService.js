@@ -12,10 +12,14 @@ class GoogleService {
         this.auth = null;
         this.sheets = null;
         this.drive = null;
+        this.spreadsheetId = null; // Will be set after authentication
     }
 
-    async initialize() {
+    async initialize(decryptedSpreadsheetId) {
         try {
+            // Store the decrypted spreadsheet ID
+            this.spreadsheetId = decryptedSpreadsheetId;
+
             const serviceAccountPath = path.join(process.cwd(), config.SERVICE_ACCOUNT_PATH);
 
             if (!fs.existsSync(serviceAccountPath)) {
@@ -45,15 +49,15 @@ class GoogleService {
 
     async fetchSheetData(page = 1, limit = 20) {
         try {
-            if (!this.sheets) {
-                await this.initialize();
+            if (!this.sheets || !this.spreadsheetId) {
+                throw new Error('Service not initialized. Please authenticate first.');
             }
 
             console.log(`📊 Fetching data from Sheet: ${config.SHEET_NAME} (Page ${page}, Limit ${limit})`);
 
             // First, get the total count by fetching only the first column
             const countResponse = await this.sheets.spreadsheets.values.get({
-                spreadsheetId: config.SPREADSHEET_ID,
+                spreadsheetId: this.spreadsheetId,
                 range: `${config.SHEET_NAME}!A:A`,
             });
 
@@ -75,7 +79,7 @@ class GoogleService {
 
             // Get headers first
             const headerResponse = await this.sheets.spreadsheets.values.get({
-                spreadsheetId: config.SPREADSHEET_ID,
+                spreadsheetId: this.spreadsheetId,
                 range: `${config.SHEET_NAME}!1:1`,
             });
 
@@ -116,7 +120,7 @@ class GoogleService {
 
             // Fetch only the rows for the current page
             const dataResponse = await this.sheets.spreadsheets.values.get({
-                spreadsheetId: config.SPREADSHEET_ID,
+                spreadsheetId: this.spreadsheetId,
                 range: `${config.SHEET_NAME}!${startRow}:${endRow}`,
             });
 

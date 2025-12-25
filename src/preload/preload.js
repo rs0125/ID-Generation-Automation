@@ -10,6 +10,8 @@ try {
             console.log(`🔌 Preload: fetchSheetData called from renderer (page: ${page}, limit: ${limit})`);
             return ipcRenderer.invoke('fetch-sheet-data', { page, limit });
         },
+        authenticate: (password) => ipcRenderer.invoke('authenticate', password),
+        checkAuthStatus: () => ipcRenderer.invoke('check-auth-status'),
     });
     console.log('✅ Preload: window.api exposed successfully');
 } catch (error) {

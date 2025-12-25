@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import DataTable from './components/DataTable';
+import Login from './components/Login';
 import './index.css';
 
 function App() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -15,8 +18,34 @@ function App() {
     console.log('🔍 React: Component mounted');
     console.log('🔍 React: window.api exists?', !!window.api);
     console.log('🔍 React: window.api:', window.api);
-    fetchData(1); // Fetch first page on mount
+
+    // Check authentication status
+    checkAuthStatus();
   }, []);
+
+  const checkAuthStatus = async () => {
+    try {
+      const result = await window.api.checkAuthStatus();
+      setAuthenticated(result.authenticated);
+
+      if (result.authenticated) {
+        fetchData(1); // Fetch first page if already authenticated
+      } else {
+        setLoading(false);
+      }
+    } catch (error) {
+      console.error('Failed to check auth status:', error);
+      setAuthenticated(false);
+      setLoading(false);
+    } finally {
+      setCheckingAuth(false);
+    }
+  };
+
+  const handleLoginSuccess = () => {
+    setAuthenticated(true);
+    fetchData(1); // Fetch first page on mount
+  };
 
   const fetchData = async (page = currentPage) => {
     try {
@@ -39,6 +68,28 @@ function App() {
       setLoading(false);
     }
   };
+
+  // Show login screen if not authenticated
+  if (checkingAuth) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)'
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="spinner" style={{ margin: '0 auto 1rem' }}></div>
+          <p style={{ color: '#94a3b8' }}>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return <Login onLoginSuccess={handleLoginSuccess} />;
+  }
 
   return (
     <div>
